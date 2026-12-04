@@ -1523,7 +1523,18 @@
             const activeCardTotal = activeData.installments.reduce((sum, inst) => sum + (inst.cardSwipe || inst.input || 0), 0);
             const activeChargeTotal = isDeductionMode ? results.payWithDeduction : results.payWithoutDeduction;
             const activeEnuriDiscount = Math.max(0, activeCardTotal - activeChargeTotal);
-            const activeModeLabel = isDeductionMode ? '선차감 기준' : '수령 기준';
+            const money = (amount) => `${formatNum(amount)}원`;
+            const saved = (amount, percent) => `${percent}% 할인 · ${amount > 0 ? '-' : ''}${money(amount)}`;
+            const quoteRows = [
+                { label: '정상가', value: quoteOriginal },
+                { label: '브랜드 할인가', value: quoteAfterBrand, note: saved(quoteBrandDiscount, brandDcNum) },
+                { label: '추가 할인 적용가', value: results.brandFinalPrice, note: saved(quoteAddDiscount, addDcNum) },
+                { label: '카드 에누리 후 최종금액', value: activeChargeTotal, primary: true,
+                    note: `포스 입력(카드 승인액) ${money(activeCardTotal)} · 에누리 ${saved(activeEnuriDiscount, enuriNum)}` },
+                { label: '상품권 수령금액', value: isDeductionMode ? 0 : activeData.totalReward,
+                    note: isDeductionMode && activeData.totalReward > 0
+                        ? `${money(activeData.totalReward)} 선차감 적용 · 별도 수령 없음` : '' },
+            ];
             const lineupColor = getLineupColor(selectedType);
             const quoteProduct = getQuoteProduct(selectedType, selectedSize, selectedModel, appliedSingleProduct);
 
@@ -1690,16 +1701,33 @@
 
                             {/* 오른쪽 패널 */}
                             <div className="w-full lg:w-2/3 p-6 bg-white">
-                                <div className="flex flex-col sm:flex-row justify-between items-center mb-6 border-b border-gray-200 pb-3">
-                                    <h2 className="text-xl font-bold text-gray-800 flex items-center gap-2">
-                                        <span className="bg-blue-100 text-blue-800 px-2 py-1 rounded text-sm">{config.name}</span>
-                                        분할 결제 가이드
-                                    </h2>
-                                    <div className="flex bg-gray-100 rounded-lg p-1 mt-3 sm:mt-0 shadow-sm border border-gray-200">
-                                        <button className={`px-4 py-1.5 text-sm font-bold rounded-md transition-all ${isDeductionMode ? 'bg-white shadow text-blue-700' : 'text-gray-500 hover:text-gray-700'}`} onClick={() => setIsDeductionMode(true)}>선차감 모드</button>
-                                        <button className={`px-4 py-1.5 text-sm font-bold rounded-md transition-all ${!isDeductionMode ? 'bg-white shadow text-indigo-700' : 'text-gray-500 hover:text-gray-700'}`} onClick={() => setIsDeductionMode(false)}>수령 모드</button>
+                                <section aria-labelledby="quote-summary-title" className="mb-8">
+                                    <div className="flex flex-wrap items-center justify-between gap-3 mb-4 border-b border-gray-200 pb-3">
+                                        <div className="min-w-0">
+                                            <h2 id="quote-summary-title" className="text-xl font-bold text-gray-900">견적서 결제 요약</h2>
+                                            <p className="mt-1 text-sm text-gray-600 break-words">{config.name}</p>
+                                        </div>
+                                        <div role="group" aria-label="상품권 처리 방식" className="flex bg-gray-100 rounded-md p-1 border border-gray-200">
+                                            <button type="button" aria-pressed={isDeductionMode} className={`px-3 py-2 text-sm font-bold rounded transition-all ${isDeductionMode ? 'bg-white shadow text-blue-700' : 'text-gray-600 hover:text-gray-900'}`} onClick={() => setIsDeductionMode(true)}>선차감 모드</button>
+                                            <button type="button" aria-pressed={!isDeductionMode} className={`px-3 py-2 text-sm font-bold rounded transition-all ${!isDeductionMode ? 'bg-white shadow text-blue-700' : 'text-gray-600 hover:text-gray-900'}`} onClick={() => setIsDeductionMode(false)}>수령 모드</button>
+                                        </div>
                                     </div>
-                                </div>
+                                    <QuoteProduct product={quoteProduct} color={lineupColor} extraPrice={extraPrice} />
+                                    <dl className="tabular-nums divide-y divide-gray-200 border-y border-gray-200">
+                                        {quoteRows.map(({ label, value, note, primary }, index) => (
+                                            <div key={label} className={`grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-2 gap-y-1 px-2 py-3 sm:px-3 ${primary ? 'bg-blue-50 text-blue-900' : 'text-gray-800'}`}>
+                                                <dt className="min-w-0 flex items-baseline gap-2 text-sm font-bold">
+                                                    <span aria-hidden="true" className="w-4 shrink-0 text-xs text-gray-500">{index + 1}.</span>
+                                                    <span>{label}</span>
+                                                </dt>
+                                                <dd className={`text-right whitespace-nowrap font-bold ${primary ? 'text-lg sm:text-xl' : 'text-sm sm:text-base'}`}>{quoteOriginal > 0 ? money(value) : '–'}</dd>
+                                                {note && quoteOriginal > 0 && <dd className="col-span-2 pl-6 text-xs sm:text-sm text-gray-600">{note}</dd>}
+                                            </div>
+                                        ))}
+                                    </dl>
+                                </section>
+
+                                <h2 className="text-lg font-bold text-gray-800 mb-4 border-b border-gray-200 pb-2">분할 결제 가이드</h2>
                                 
                                 <div className={`grid gap-4 mb-8 grid-cols-1 ${gridColsClass}`}>
                                     {activeData.installments.map((inst, index) => {
@@ -1765,46 +1793,6 @@
                                     })}
                                 </div>
 
-                                <h2 className="text-lg font-bold text-gray-800 mb-4 border-b border-gray-200 pb-2 mt-4">견적서 할인 내역</h2>
-                                <QuoteProduct product={quoteProduct} color={lineupColor} extraPrice={extraPrice} />
-                                <div className="payment-totals bg-white border border-gray-200 rounded-xl p-5 mb-6 shadow-sm">
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-3 text-sm">
-                                        <div className="flex justify-between items-center border-b border-gray-100 pb-2">
-                                            <span className="text-gray-500 font-bold">정상 총액</span>
-                                            <span className="font-black text-gray-900">{formatNum(quoteOriginal)} 원</span>
-                                        </div>
-                                        <div className="flex justify-between items-center border-b border-gray-100 pb-2">
-                                            <span className="text-gray-500 font-bold">기본할인 ({brandDcNum}%)</span>
-                                            <span className="font-bold text-red-500">- {formatNum(quoteBrandDiscount)} 원</span>
-                                        </div>
-                                        <div className="flex justify-between items-center border-b border-gray-100 pb-2">
-                                            <span className="text-gray-500 font-bold">기본할인 적용가</span>
-                                            <span className="font-bold text-gray-800">{formatNum(quoteAfterBrand)} 원</span>
-                                        </div>
-                                        <div className="flex justify-between items-center border-b border-gray-100 pb-2">
-                                            <span className="text-gray-500 font-bold">추가할인 ({addDcNum}%)</span>
-                                            <span className="font-bold text-red-500">- {formatNum(quoteAddDiscount)} 원</span>
-                                        </div>
-                                        <div className="flex justify-between items-center border-b border-gray-100 pb-2">
-                                            <span className="text-blue-600 font-black">브랜드 최종가</span>
-                                            <span className="font-black text-blue-700">{formatNum(results.brandFinalPrice)} 원</span>
-                                        </div>
-                                        <div className="flex justify-between items-center border-b border-gray-100 pb-2">
-                                            <span className="text-gray-500 font-bold">카드 승인액 ({activeModeLabel})</span>
-                                            <span className="font-bold text-gray-800">{formatNum(activeCardTotal)} 원</span>
-                                        </div>
-                                        <div className="flex justify-between items-center border-b border-gray-100 pb-2">
-                                            <span className="text-gray-500 font-bold">카드 에누리 ({enuriNum}%)</span>
-                                            <span className="font-bold text-red-500">- {formatNum(activeEnuriDiscount)} 원</span>
-                                        </div>
-                                        <div className="flex justify-between items-center border-b border-gray-100 pb-2">
-                                            <span className="text-gray-900 font-black">에누리 적용 후 청구액</span>
-                                            <span className="font-black text-xl text-gray-900">{formatNum(activeChargeTotal)} 원</span>
-                                        </div>
-                                    </div>
-                                    <p className="mt-3 text-xs text-gray-400 font-bold text-right">* 카드 승인액과 에누리 할인액은 현재 선택한 {activeModeLabel}으로 표시됩니다.</p>
-                                </div>
-
                                 <h2 className="text-lg font-bold text-gray-800 mb-4 border-b border-gray-200 pb-2 mt-4">최종 정산 결과 비교</h2>
                                 <QuoteProduct product={quoteProduct} color={lineupColor} extraPrice={extraPrice} />
                                 <div className="payment-totals grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
@@ -1846,7 +1834,7 @@
                                                 <span className="text-blue-600 font-bold">+ {formatNum(results.noDeduct.totalReward)} 원</span>
                                             </div>
                                             <div className="flex justify-between items-center pt-2 border-t border-indigo-200">
-                                                <span className="text-indigo-900 font-semibold">최종 결제액 (카드승인)</span>
+                                                <span className="text-indigo-900 font-semibold">에누리 후 최종 청구액</span>
                                                 <span className="font-bold text-xl text-indigo-900">{formatNum(results.payWithoutDeduction)} 원</span>
                                             </div>
                                         </div>
