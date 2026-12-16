@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>2026 백화점 통합 계산기</title>
+    <title>JENSEN WORKS | 옌센 웍스</title>
     <!-- Tailwind CSS (CDN) -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- React & ReactDOM (CDN) -->
@@ -17,30 +17,36 @@
         .radio-btn-inactive { background-color: white; color: #4b5563; border-color: #d1d5db; }
         .payment-totals .flex { flex-wrap: wrap; column-gap: 8px; row-gap: 4px; }
         .payment-totals .flex > :last-child { margin-left: auto; white-space: nowrap; }
-        #jensen-mode-bar[hidden], #jensen-staff-view[hidden], #root[hidden] { display: none !important; }
+        #jensen-mode-bar[hidden], .jensen-view[hidden], #root[hidden] { display: none !important; }
         #jensen-mode-bar { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; min-height: 58px; padding: 6px 16px; border-bottom: 1px solid #dfe2e9; background: #fff; }
-        #jensen-mode-bar strong { font-size: 16px; white-space: nowrap; }
+        #jensen-mode-bar strong { display: flex; align-items: center; min-height: 58px; font-size: 16px; font-weight: 600; white-space: nowrap; color: #fff; background: #111827; padding: 0 16px; margin: -6px 0 -6px -16px; }
         #jensen-mode-bar nav { display: flex; flex-wrap: wrap; gap: 4px; }
         #jensen-mode-bar button { min-height: 44px; padding: 6px 10px; border: 1px solid transparent; border-radius: 6px; color: #343945; font-size: 14px; font-weight: 650; }
         #jensen-mode-bar button:hover { background: #f1f3f6; }
         #jensen-mode-bar button[aria-pressed="true"] { border-color: #d8e3f5; background: #eaf0fb; color: #23467d; }
-        body.jensen-staff-open { display: flex; flex-direction: column; height: 100dvh; }
-        .jensen-staff-open #jensen-mode-bar { flex-shrink: 0; }
-        #jensen-staff-view { flex: 1; min-height: 0; }
-        #jensen-staff-view iframe { display: block; width: 100%; height: 100%; border: 0; background: #fff; }
-        @media (max-width: 420px) { #jensen-mode-bar { column-gap: 9px; padding-inline: 10px; } }
+        body.jensen-panel-open { display: flex; flex-direction: column; height: 100dvh; margin: 0; }
+        .jensen-panel-open #jensen-mode-bar { flex-shrink: 0; }
+        .jensen-view { flex: 1; min-height: 0; }
+        .jensen-view iframe { display: block; width: 100%; height: 100%; border: 0; background: #fff; }
+        @media (max-width: 570px) {
+            #jensen-mode-bar { padding-inline: 8px; }
+            #jensen-mode-bar strong { width: calc(100% + 16px); min-height: 44px; justify-content: center; margin: -6px -8px 0; font-size: 14px; padding: 0; }
+            #jensen-mode-bar nav { width: 100%; }
+            #jensen-mode-bar button { flex: 1; padding-inline: 2px; white-space: nowrap; font-size: 13px; }
+        }
     </style>
 </head>
 <body>
     <header id="jensen-mode-bar" hidden>
-        <strong>JENSEN 계산기</strong>
+        <strong>JENSEN WORKS</strong>
         <nav aria-label="계산기 전환">
             <button type="button" id="jensen-quote-tab" aria-pressed="true" aria-controls="root">견적 계산</button>
             <button type="button" id="jensen-staff-tab" aria-pressed="false" aria-controls="jensen-staff-view">직원용 원가</button>
+            <button type="button" id="jensen-stock-tab" aria-pressed="false" aria-controls="jensen-stock-view">재고 조회</button>
         </nav>
     </header>
     <div id="root"></div>
-    <section id="jensen-staff-view" aria-label="직원용 원가 계산" hidden>
+    <section id="jensen-staff-view" class="jensen-view" aria-label="직원용 원가 계산" hidden>
         <iframe
             title="직원용 원가 계산기"
             data-src="https://jensen-quote-cost.deajungyang5.chatgpt.site/staff"
@@ -48,31 +54,32 @@
             referrerpolicy="no-referrer"
         ></iframe>
     </section>
+    <section id="jensen-stock-view" class="jensen-view" aria-label="재고 조회" hidden>
+        <iframe title="옌센 재고 조회" data-src="stock.html" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>
+    </section>
 
     <script>
         (() => {
             if (window.self !== window.top) return;
             const quote = document.getElementById('root');
-            const staff = document.getElementById('jensen-staff-view');
-            const frame = staff.querySelector('iframe');
-            const quoteTab = document.getElementById('jensen-quote-tab');
-            const staffTab = document.getElementById('jensen-staff-tab');
+            const tabs = [...document.querySelectorAll('#jensen-mode-bar button[aria-controls]')];
             let quoteScroll = 0;
 
-            function select(staffSelected) {
-                if (staffSelected === !staff.hidden) return;
-                if (staffSelected) quoteScroll = window.scrollY;
-                quote.hidden = staffSelected;
-                staff.hidden = !staffSelected;
-                document.body.classList.toggle('jensen-staff-open', staffSelected);
-                quoteTab.setAttribute('aria-pressed', String(!staffSelected));
-                staffTab.setAttribute('aria-pressed', String(staffSelected));
-                if (staffSelected && !frame.hasAttribute('src')) frame.src = frame.dataset.src;
-                window.scrollTo(0, staffSelected ? 0 : quoteScroll);
+            function select(tab) {
+                const selected = document.getElementById(tab.getAttribute('aria-controls'));
+                if (!selected.hidden) return;
+                if (!quote.hidden) quoteScroll = window.scrollY;
+                for (const button of tabs) {
+                    document.getElementById(button.getAttribute('aria-controls')).hidden = button !== tab;
+                    button.setAttribute('aria-pressed', String(button === tab));
+                }
+                document.body.classList.toggle('jensen-panel-open', selected !== quote);
+                const frame = selected === quote ? null : selected.querySelector('iframe');
+                if (frame && !frame.hasAttribute('src')) frame.src = frame.dataset.src;
+                window.scrollTo(0, selected === quote ? quoteScroll : 0);
             }
 
-            quoteTab.addEventListener('click', () => select(false));
-            staffTab.addEventListener('click', () => select(true));
+            tabs.forEach(tab => tab.addEventListener('click', () => select(tab)));
             document.getElementById('jensen-mode-bar').hidden = false;
         })();
     </script>
@@ -1110,7 +1117,8 @@
             const [storeMode, setStoreMode] = useState('LOTTE_OCT_COMMON_10');
             const [totalAmount, setTotalAmount] = useState(0);
             const [extraPrice, setExtraPrice] = useState(0);
-            const [brandDc, setBrandDc] = useState(25); // 기본할인 25% 초기화
+            const [brandOverride, setBrandDc] = useState(null);
+            const [limitedFabric, setLimitedFabric] = useState(false);
             const [addDc, setAddDc] = useState(0);
             const [enuri, setEnuri] = useState(3);      // 에누리 3% 초기화
             const [isDeductionMode, setIsDeductionMode] = useState(true);
@@ -1124,8 +1132,14 @@
 
             // 모델 선택용 State
             const [selectedType, setSelectedType] = useState('노르딕 J4');
+            const [stockLineup, setStockLineup] = useState('');
             const [selectedSize, setSelectedSize] = useState('160*200');
             const [selectedModel, setSelectedModel] = useState('Cozy (코지)');
+            const limitedQuote = selectedType !== '직접 입력' && !selectedModel.includes('피닉스 데코') &&
+                Boolean(stockLineup || limitedFabric || selectedModel.includes('디오네포트레이트'));
+            const defaultDc = limitedQuote ? 40 : /^(컨티넨탈|노르딕)/.test(selectedType) ? 10 :
+                selectedType.startsWith('어져스터블') ? 30 : 25;
+            const brandDc = brandOverride ?? defaultDc;
 
             const [results, setResults] = useState({
                 brandFinalPrice: 0,
@@ -1151,6 +1165,9 @@
             // 1. 카테고리/모델 변경 핸들러
             const handleTypeChange = (e) => {
                 const type = e.target.value;
+                setLimitedFabric(false);
+                if (type !== '직접 입력') setBrandDc(null);
+                setStockLineup('');
                 setSelectedType(type);
                 setSingleAppliedText('');
                 setAppliedSingleProduct(null);
@@ -1162,6 +1179,7 @@
 
             const handleSizeChange = (e) => {
                 const size = e.target.value;
+                setLimitedFabric(false);
                 setSelectedSize(size);
                 setSelectedModel('');
                 setTotalAmount(0); // 사이즈 변경 시 초기화
@@ -1203,6 +1221,54 @@
                 }
             };
 
+            useEffect(() => {
+                const panel = document.getElementById('jensen-stock-view');
+                const frame = panel.querySelector('iframe');
+                const priceTypes = new Map();
+                for (const type of Object.keys(priceData)) {
+                    if (!type.includes(' J')) continue;
+                    priceTypes.set(type, type);
+                    const match = type.match(/^(노르딕|컨티넨탈) J([2-5])$/);
+                    if (match) priceTypes.set(match[1] + ' C' + (Number(match[2]) + 1), type);
+                }
+                const types = [...priceTypes.keys()];
+                const sendTypes = () => frame.contentWindow.postMessage({action:'quote-types', types}, '*');
+                function receive(event) {
+                    if (event.source !== frame.contentWindow || panel.hidden || event.data?.action !== 'quote-bed') return;
+                    const {type: original, size, model} = event.data;
+                    const type = priceTypes.get(original);
+                    const price = type && priceData[type]?.[size]?.[model];
+                    if (!Number.isFinite(price) || price <= 0) {
+                        window.alert('이 구성은 등록된 정상가가 없습니다. 기존 견적을 유지합니다.');
+                        return;
+                    }
+                    setStockLineup(original === type ? '' : original);
+                    setLimitedFabric(event.data.limitedFabric === true);
+                    setBrandDc(null);
+                    setSelectedType(type);
+                    setSelectedSize(size);
+                    setSelectedModel(model);
+                    setTotalAmount(price);
+                    setExtraPrice(0);
+                    setSingleAppliedText('');
+                    setAppliedSingleProduct(null);
+                    setIsSinglePanelOpen(false);
+                    document.getElementById('jensen-quote-tab').click();
+                    requestAnimationFrame(() => {
+                        const lineup = document.getElementById('bed-lineup');
+                        lineup.scrollIntoView({block:'center'});
+                        lineup.focus({preventScroll:true});
+                    });
+                }
+                frame.addEventListener('load', sendTypes);
+                window.addEventListener('message', receive);
+                if (frame.hasAttribute('src')) sendTypes();
+                return () => {
+                    frame.removeEventListener('load', sendTypes);
+                    window.removeEventListener('message', receive);
+                };
+            }, []);
+
             const handleSingleTypeChange = (type) => {
                 setSingleType(type);
                 setSingleProduct(singleProductPrices[type].defaultProduct);
@@ -1224,6 +1290,7 @@
                 const typeText = singleType === 'headboard' ? '헤드보드' : (singleType === 'topper' ? '토퍼' : singleType === 'accessory' ? '액세서리' : '상단 매트리스');
                 const optionText = singleType === 'upperMattress' ? ` ${singleOption}` : '';
 
+                setStockLineup('');
                 setSelectedType('직접 입력');
                 setSelectedSize('');
                 setSelectedModel('');
@@ -1242,34 +1309,8 @@
                 const configs = {
                     LOTTE_OCT_COMMON_10: {
                         name: '잠실 롯데 공통사은 10%',
-                        period: '10/2–10/11 · 10/16–10/18 · 10/23–10/25',
-                        condition: '카드 제한 없음',
                         levels: [30000000, 20000000, 15000000, 10000000, 5000000, 3000000, 2000000, 0],
                         base: 0.1,
-                        extra: 0,
-                    },
-                    LOTTE_OCT_LOTTECARD_13: {
-                        name: '제휴 롯데카드 5종 13%',
-                        period: '10/2–10/11',
-                        condition: '대상 롯데카드 5종 결제',
-                        levels: [10000000, 5000000, 3000000, 2000000, 0],
-                        base: 0.13,
-                        extra: 0,
-                    },
-                    LOTTE_OCT_HYUNDAI_13: {
-                        name: '현대카드 제휴사은 13%',
-                        period: '10/2–10/11',
-                        condition: '현대카드 결제',
-                        levels: [10000000, 5000000, 3000000, 2000000, 0],
-                        base: 0.13,
-                        extra: 0,
-                    },
-                    LOTTE_OCT_HYUNDAI_15: {
-                        name: '롯데백화점 현대카드 15%',
-                        period: '10/2–10/11',
-                        condition: '롯데백화점 현대카드 결제',
-                        levels: [10000000, 5000000, 3000000, 2000000, 0],
-                        base: 0.15,
                         extra: 0,
                     },
                     HYUNDAI_10: {
@@ -1537,6 +1578,7 @@
             ];
             const lineupColor = getLineupColor(selectedType);
             const quoteProduct = getQuoteProduct(selectedType, selectedSize, selectedModel, appliedSingleProduct);
+            if (stockLineup) quoteProduct.title = stockLineup + ' (' + selectedType.split(' ')[1] + ' 정상가 기준)';
 
             // 모델 드롭다운 생성 (무헤드가 데이터에 있으면 중복 렌더링 방지)
             const targetSizeForModels = priceData[selectedType]?.[selectedSize] ? selectedSize : (selectedSize === "150*200" ? "160*200" : selectedSize);
@@ -1549,7 +1591,7 @@
                     <div className="max-w-6xl mx-auto bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-100">
                         
                         <div className="bg-gray-900 p-6 text-white text-center relative flex flex-col items-center justify-center">
-                            <h1 className="text-2xl font-bold tracking-tight">2026 백화점 통합 계산기</h1>
+                            <h1 className="text-2xl font-bold">견적 계산</h1>
                             <p className="mt-2 text-gray-300 text-sm">노르딕 J6 및 체스(Chess) 사이즈별 정확한 오프라인 단가 적용</p>
                             
                             <button
@@ -1566,16 +1608,14 @@
                                 <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-gray-200 pb-2">
                                     <h2 className="text-lg font-bold text-gray-800">기본 정보 입력</h2>
                                     <div className="flex flex-wrap items-center gap-2">
-                                        <a
-                                            href="https://docs.google.com/spreadsheets/d/1tyjvz9caMFD32Dp8NW3rQu0AHgI2yQX3OC8XK4VUO9I/edit?usp=sharing"
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            title="현재고 시트를 새 탭에서 열기"
-                                            aria-label="현재고 보기 (새 탭)"
+                                        <button
+                                            type="button"
+                                            onClick={() => document.getElementById('jensen-stock-tab').click()}
+                                            title="재고 조회 탭으로 이동"
                                             className="inline-flex shrink-0 items-center gap-1 rounded-md border border-gray-300 bg-white px-2.5 py-1.5 text-xs font-bold text-gray-700 transition-colors hover:border-blue-500 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
                                         >
-                                            <span>현재고 보기</span><span aria-hidden="true">↗</span>
-                                        </a>
+                                            <span>현재고 보기</span>
+                                        </button>
                                     </div>
                                 </div>
                                 
@@ -1586,7 +1626,7 @@
                                             onClick={() => setStoreMode('LOTTE_OCT_COMMON_10')}
                                             className={`py-2.5 px-3 border rounded-lg text-sm font-bold transition-colors ${storeMode.startsWith('LOTTE_') ? 'radio-btn-active' : 'radio-btn-inactive hover:bg-gray-100'}`}
                                         >
-                                            잠실 롯데
+                                            잠실 롯데 · 공통사은 10%
                                         </button>
                                         <button
                                             onClick={() => setStoreMode('HYUNDAI_10')}
@@ -1596,21 +1636,7 @@
                                         </button>
                                     </div>
 
-                                    {storeMode.startsWith('LOTTE_') ? (
-                                        <div>
-                                            <label className="block text-xs font-bold text-gray-500 mb-1.5">롯데 10월 사은 선택</label>
-                                            <select
-                                                value={storeMode}
-                                                onChange={(e) => setStoreMode(e.target.value)}
-                                                className="w-full p-2.5 border border-gray-300 rounded-lg text-sm font-bold bg-white focus:ring-2 focus:ring-blue-500 outline-none"
-                                            >
-                                                <option value="LOTTE_OCT_COMMON_10">공통사은 10%</option>
-                                                <option value="LOTTE_OCT_LOTTECARD_13">제휴 롯데카드 5종 13%</option>
-                                                <option value="LOTTE_OCT_HYUNDAI_13">현대카드 13%</option>
-                                                <option value="LOTTE_OCT_HYUNDAI_15">롯데백화점 현대카드 15%</option>
-                                            </select>
-                                        </div>
-                                    ) : (
+                                    {storeMode.startsWith('HYUNDAI_') && (
                                         <div>
                                             <div className="block text-xs font-bold text-gray-500 mb-1.5">현대백화점 사은 선택</div>
                                             <div className="grid grid-cols-2 gap-2">
@@ -1625,8 +1651,6 @@
                                     )}
 
                                     <div className="mt-3 p-3 bg-blue-50/50 rounded-lg text-sm text-gray-600 border border-blue-100 space-y-1.5">
-                                        {config.period && <div><span className="font-bold text-blue-800 mr-2">행사기간</span>{config.period}</div>}
-                                        {config.condition && <div><span className="font-bold text-blue-800 mr-2">적용조건</span>{config.condition}</div>}
                                         <div>
                                             <span className="font-bold text-blue-800 mr-2">사은구간</span>
                                             {config.levels.filter(l => l > 0).sort((a, b) => a - b).map(l => (l / 10000).toLocaleString()).join(' / ')} <span className="text-xs text-gray-400">만원</span>
@@ -1636,6 +1660,7 @@
 
                                 <div className="mb-6">
                                     <label htmlFor="bed-lineup" className="block text-sm font-bold text-gray-700 mb-2">침대 라인업 선택</label>
+                                    {stockLineup && <p className="mb-2 text-sm font-bold text-blue-800">선택 재고: {quoteProduct.title}</p>}
                                     <div className="flex flex-col gap-2">
                                         <select id="bed-lineup" value={selectedType} onChange={handleTypeChange} style={{ color: lineupColor }} className="w-full p-2.5 border border-gray-300 rounded-lg text-sm font-bold focus:ring-2 focus:ring-blue-500 outline-none">
                                             <option value="직접 입력" style={{ color: getLineupColor('직접 입력') }}>직접 입력</option>
@@ -1675,7 +1700,7 @@
                                     </div>
                                     <div className="flex gap-2">
                                         <div className="w-1/2">
-                                            <label className="block text-sm font-medium text-gray-600 mb-1">기본할인 (%)</label>
+                                            <label className="block text-sm font-medium text-gray-600 mb-1">기본할인 (%) {limitedQuote && <span className="text-blue-800">· 리미티드</span>}</label>
                                             <input type="number" value={brandDc} onChange={handlePercentChange(setBrandDc)} className="w-full p-2.5 border border-gray-300 rounded-lg text-right focus:ring-2 focus:ring-blue-500 outline-none" />
                                         </div>
                                         <div className="w-1/2">
