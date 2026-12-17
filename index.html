@@ -1111,7 +1111,7 @@
             const sizeText = size ? getBedSizeLabel(size) : '사이즈 미선택';
             const headText = model === '무헤드' ? '무헤드 · 매트리스 + 베이스' :
                 model ? `헤드보드 ${model}` : '헤드보드 미선택';
-            return { title: type, details: [sizeText, headText], complete: Boolean(size && model) };
+            return { title: type, details: [sizeText, headText], headboard: model, complete: Boolean(size && model) };
         }
 
         function Calculator() {
@@ -1599,7 +1599,6 @@
                         
                         <div className="bg-gray-900 p-6 text-white text-center relative flex flex-col items-center justify-center">
                             <h1 className="text-2xl font-bold">견적 계산</h1>
-                            <p className="mt-2 text-gray-300 text-sm">노르딕 J6 및 체스(Chess) 사이즈별 정확한 오프라인 단가 적용</p>
                             
                             <div className="mt-4 flex gap-2 md:mt-0">
                             <button
@@ -1639,7 +1638,8 @@
                                             onClick={() => setStoreMode('LOTTE_OCT_COMMON_10')}
                                             className={`py-2.5 px-3 border rounded-lg text-sm font-bold transition-colors ${storeMode.startsWith('LOTTE_') ? 'radio-btn-active' : 'radio-btn-inactive hover:bg-gray-100'}`}
                                         >
-                                            잠실 롯데 · 공통사은 10%
+                                            <span className="block">잠실 롯데</span>
+                                            <span className="block whitespace-nowrap text-xs">공통사은 10%</span>
                                         </button>
                                         <button
                                             onClick={() => setStoreMode('HYUNDAI_10')}
@@ -1764,6 +1764,15 @@
                                             </div>
                                         ))}
                                     </dl>
+                                    <QuoteComparison money={money} current={totalAmount > 0 && (quoteProduct.complete || selectedType === '직접 입력') ? {
+                                        product: quoteProduct, store: config.name, extra: extraPrice,
+                                        brand: brandDcNum, add: addDcNum, card: enuriNum,
+                                        mode: isDeductionMode ? '선차감' : '수령',
+                                        original: quoteOriginal, afterBrand: quoteAfterBrand, afterAdd: results.brandFinalPrice,
+                                        charge: activeChargeTotal, reward: activeData.totalReward,
+                                        received: isDeductionMode ? 0 : activeData.totalReward,
+                                        net: activeChargeTotal - (isDeductionMode ? 0 : activeData.totalReward)
+                                    } : null} />
                                 </section>
 
                                 <h2 className="text-lg font-bold text-gray-800 mb-4 border-b border-gray-200 pb-2">분할 결제 가이드</h2>
@@ -1862,7 +1871,7 @@
                                         </div>
                                     </div>
                                     <div className="bg-indigo-50 border border-indigo-100 rounded-xl p-5">
-                                        <h3 className="text-center font-bold text-indigo-800 mb-4 border-b border-indigo-200 pb-2">수령 진행 시 (추천)</h3>
+                                        <h3 className="text-center font-bold text-indigo-800 mb-4 border-b border-indigo-200 pb-2">상품권 수령 시{results.difference > 0 && ' (추천)'}</h3>
                                         <div className="space-y-3">
                                             <div className="flex justify-between items-center">
                                                 <span className="text-indigo-600 text-sm">총 카드 승인액</span>
@@ -1882,10 +1891,13 @@
 
                                 {results.difference > 0 && (
                                     <div className="bg-blue-50 border border-blue-200 rounded-lg p-5 text-center shadow-sm">
-                                        <p className="text-blue-900 text-sm leading-relaxed">
-                                            💡 고객님, 선차감으로 진행 시 결제액 부족으로 <strong>하위 사은 구간</strong>으로 밀려나게 됩니다.<br/>
-                                            정상 수령으로 결제하시면 <strong className="text-lg text-blue-700 bg-blue-100 px-2 py-0.5 rounded mt-1 inline-block">{formatNum(results.difference)} 원</strong>의 추가 절감 효과를 보실 수 있습니다!
+                                        <p className="text-blue-900 font-bold leading-relaxed" style={{wordBreak:'keep-all'}}>
+                                            상품권을 따로 받으면 선차감보다 <strong className="text-lg text-blue-700 whitespace-nowrap">{money(results.difference)}</strong> 더 저렴해요.
                                         </p>
+                                        <div className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm text-blue-900 tabular-nums">
+                                            <span>선차감 결제액 {money(results.payWithDeduction)}</span>
+                                            <span>상품권 수령 후 실질 구매가 {money(results.payWithoutDeduction - results.noDeduct.totalReward)}</span>
+                                        </div>
                                     </div>
                                 )}
                             </div>
@@ -2037,6 +2049,91 @@
                             </aside>
                         </div>
                     )}
+                </div>
+            );
+        }
+
+        function QuoteComparison({ current, money }) {
+            const [quotes, setQuotes] = useState([null, null]);
+            const dialog = React.useRef(null);
+            const [a, b] = quotes;
+            const difference = a && b ? Math.round(b.net) - Math.round(a.net) : 0;
+            const rows = [
+                ['지점 · 사은', q => q.store],
+                ['상품권 처리', q => q.mode],
+                ['정상가', q => money(q.original)],
+                ...(a?.extra || b?.extra ? [['포함된 추가금', q => money(q.extra)]] : []),
+                ['브랜드 할인가', q => money(q.afterBrand), q => q.brand + '% 할인'],
+                ['추가 할인가', q => money(q.afterAdd), q => q.add + '% 할인'],
+                ['최종 결제액', q => money(q.charge), q => '에누리 ' + q.card + '%'],
+                ['상품권 수령액', q => money(q.received), q => q.mode === '선차감' && q.reward ? money(q.reward) + ' 선차감' : ''],
+                ['실질 구매가', q => money(q.net)]
+            ];
+            const put = (slot, value) => setQuotes(prev => prev.map((q,i) => i === slot ? value : q));
+            return (
+                <div className="mt-4" data-comparison="">
+                    <div className="grid grid-cols-3 gap-2 text-sm font-bold">
+                        {['A','B'].map((key,i) => (
+                            <button type="button" key={key} disabled={!current} onClick={() => put(i,current)}
+                                className="min-h-[42px] rounded-md border border-blue-200 text-blue-800 hover:bg-blue-50 disabled:opacity-40 disabled:cursor-not-allowed">
+                                {key} {quotes[i] ? '교체' : '담기'}
+                            </button>
+                        ))}
+                        <button type="button" disabled={!a || !b} onClick={() => dialog.current.showModal()}
+                            className="rounded-md bg-blue-700 text-white hover:bg-blue-800 disabled:bg-gray-400 disabled:cursor-not-allowed">견적 비교</button>
+                    </div>
+                    <div aria-live="polite" className="mt-2 text-sm">
+                        {quotes.map((q,i) => q && (
+                            <div key={i} className="flex items-center gap-2 py-1 border-b border-gray-100">
+                                <b className="text-blue-800">{i ? 'B' : 'A'}</b>
+                                <span className="flex-1 min-w-0 break-words" style={{wordBreak:'keep-all'}}>
+                                    {q.product.title}
+                                    {q.product.headboard && <span className="block text-xs text-gray-600">
+                                        {q.product.headboard === '무헤드' ? '무헤드' : '헤드보드 ' + q.product.headboard}
+                                    </span>}
+                                </span>
+                                <span className="tabular-nums text-xs text-gray-600">결제 {money(q.charge)}</span>
+                                <button type="button" title={(i ? 'B' : 'A') + ' 견적 삭제'} aria-label={(i ? 'B' : 'A') + ' 견적 삭제'}
+                                    className="w-8 h-8 text-xl text-gray-500 hover:text-red-700" onClick={() => put(i,null)}>&times;</button>
+                            </div>
+                        ))}
+                    </div>
+                    <dialog ref={dialog} aria-labelledby="compare-title" className="m-auto p-0 rounded-lg w-[min(680px,96vw)] max-w-none max-h-[94dvh] overflow-auto shadow-xl backdrop:bg-black/40">
+                        <div className="sticky top-0 bg-white border-b flex items-center justify-between px-4 py-3">
+                            <h2 id="compare-title" className="text-lg font-bold">견적 비교</h2>
+                            <button type="button" aria-label="비교 닫기" title="닫기" className="text-2xl w-9 h-9 text-gray-600" onClick={() => dialog.current.close()}>&times;</button>
+                        </div>
+                        {a && b && <>
+                            <div className="bg-blue-50 text-blue-900 py-4 text-center">
+                                <p className="text-xs font-bold">실질 구매가 차이</p>
+                                <p className="font-bold text-lg sm:text-xl">{difference === 0 ? '동일 금액' :
+                                    (difference > 0 ? 'A' : 'B') + '가 ' + money(Math.abs(difference)) + ' 더 저렴해요'}</p>
+                            </div>
+                            <table className="w-full table-fixed tabular-nums text-right text-xs sm:text-sm text-gray-800" style={{wordBreak:'keep-all', overflowWrap:'anywhere'}}>
+                                <thead>
+                                    <tr className="align-top">
+                                        <th className="w-[26%] py-3 pl-2 sm:pl-4 text-left">제품 구성</th>
+                                        {quotes.map((q,i) => <th key={i} scope="col" className="p-2 sm:p-4 break-words">
+                                            <span className={i ? 'text-teal-700' : 'text-blue-700'}>견적 {i ? 'B' : 'A'}</span>
+                                            <div className="my-1">{q.product.title}</div>
+                                            {q.product.details.map((d,j) => <div key={j} className="font-normal text-gray-600">{d}</div>)}
+                                        </th>)}
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {rows.map(([label,value,note]) => (
+                                        <tr key={label} className={'border-t border-gray-200 ' + (label === '실질 구매가' ? 'bg-gray-900 text-white font-bold' : label === '최종 결제액' ? 'bg-blue-50 font-bold text-blue-900' : '')}>
+                                            <th scope="row" className="py-3 pl-2 sm:pl-4 text-left">{label}</th>
+                                            {quotes.map((q,i) => <td key={i} className="p-2 sm:px-4 break-words">
+                                                {value(q)}
+                                                {note && <div className="text-[11px] sm:text-xs text-gray-600 font-normal">{note(q)}</div>}
+                                            </td>)}
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </>}
+                    </dialog>
                 </div>
             );
         }
