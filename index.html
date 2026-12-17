@@ -40,9 +40,9 @@
     <header id="jensen-mode-bar" hidden>
         <strong>JENSEN WORKS</strong>
         <nav aria-label="계산기 전환">
-            <button type="button" id="jensen-quote-tab" aria-pressed="true" aria-controls="root">견적 계산</button>
-            <button type="button" id="jensen-staff-tab" aria-pressed="false" aria-controls="jensen-staff-view">직원용 원가</button>
-            <button type="button" id="jensen-stock-tab" aria-pressed="false" aria-controls="jensen-stock-view">재고 조회</button>
+            <button type="button" id="jensen-quote-tab" aria-pressed="true" aria-controls="root"><span aria-hidden="true">🧮</span> 견적 계산</button>
+            <button type="button" id="jensen-staff-tab" aria-pressed="false" aria-controls="jensen-staff-view"><span aria-hidden="true">🔐</span> 직원용 원가</button>
+            <button type="button" id="jensen-stock-tab" aria-pressed="false" aria-controls="jensen-stock-view"><span aria-hidden="true">📦</span> 재고 조회</button>
         </nav>
     </header>
     <div id="root"></div>
@@ -1104,6 +1104,7 @@
         }
 
         function getQuoteProduct(type, size, model, appliedSingle) {
+            if (!type) return { title: '제품 미선택', details: [], complete: false };
             if (type === '직접 입력') {
                 return appliedSingle || { title: '직접 입력 견적', details: ['제품 정보 미지정'], complete: false };
             }
@@ -1115,6 +1116,12 @@
 
         function Calculator() {
             const [storeMode, setStoreMode] = useState('LOTTE_OCT_COMMON_10');
+            const [session, setSession] = useState(0);
+            return <QuoteSession key={session} storeMode={storeMode} setStoreMode={setStoreMode}
+                initial={session === 0} onReset={() => setSession(n => n + 1)} />;
+        }
+
+        function QuoteSession({storeMode, setStoreMode, initial, onReset}) {
             const [totalAmount, setTotalAmount] = useState(0);
             const [extraPrice, setExtraPrice] = useState(0);
             const [brandOverride, setBrandDc] = useState(null);
@@ -1131,15 +1138,15 @@
             const [appliedSingleProduct, setAppliedSingleProduct] = useState(null);
 
             // 모델 선택용 State
-            const [selectedType, setSelectedType] = useState('노르딕 J4');
+            const [selectedType, setSelectedType] = useState(initial ? '노르딕 J4' : '');
             const [stockLineup, setStockLineup] = useState('');
-            const [selectedSize, setSelectedSize] = useState('160*200');
-            const [selectedModel, setSelectedModel] = useState('Cozy (코지)');
+            const [selectedSize, setSelectedSize] = useState(initial ? '160*200' : '');
+            const [selectedModel, setSelectedModel] = useState(initial ? 'Cozy (코지)' : '');
             const limitedQuote = selectedType !== '직접 입력' && !selectedModel.includes('피닉스 데코') &&
                 Boolean(stockLineup || limitedFabric || selectedModel.includes('디오네포트레이트'));
             const defaultDc = limitedQuote ? 40 : /^(컨티넨탈|노르딕)/.test(selectedType) ? 10 :
                 selectedType.startsWith('어져스터블') ? 30 : 25;
-            const brandDc = brandOverride ?? defaultDc;
+            const brandDc = brandOverride ?? (selectedType ? defaultDc : 0);
 
             const [results, setResults] = useState({
                 brandFinalPrice: 0,
@@ -1594,12 +1601,18 @@
                             <h1 className="text-2xl font-bold">견적 계산</h1>
                             <p className="mt-2 text-gray-300 text-sm">노르딕 J6 및 체스(Chess) 사이즈별 정확한 오프라인 단가 적용</p>
                             
+                            <div className="mt-4 flex gap-2 md:mt-0">
                             <button
                                 onClick={() => setIsSinglePanelOpen(true)}
-                                className="mt-4 md:mt-0 md:absolute md:left-6 md:top-1/2 md:-translate-y-1/2 inline-flex items-center bg-gray-700 hover:bg-gray-600 text-white px-3 py-2 rounded-lg text-sm font-bold transition-colors shadow-sm border border-gray-500 cursor-pointer"
+                                className="md:absolute md:left-6 md:top-1/2 md:-translate-y-1/2 inline-flex items-center bg-gray-700 hover:bg-gray-600 text-white px-3 py-2 rounded-lg text-sm font-bold transition-colors shadow-sm border border-gray-500 cursor-pointer"
                             >
                                 단품 가격표
                             </button>
+                            <button type="button" onClick={onReset} title="지점과 사은 선택을 유지하고 견적 초기화"
+                                className="md:absolute md:right-6 md:top-1/2 md:-translate-y-1/2 inline-flex items-center hover:bg-gray-700 text-white px-3 py-2 rounded-lg text-sm font-bold border border-gray-500">
+                                상담 초기화
+                            </button>
+                            </div>
                         </div>
 
                         <div className="flex flex-col lg:flex-row">
@@ -1663,6 +1676,7 @@
                                     {stockLineup && <p className="mb-2 text-sm font-bold text-blue-800">선택 재고: {quoteProduct.title}</p>}
                                     <div className="flex flex-col gap-2">
                                         <select id="bed-lineup" value={selectedType} onChange={handleTypeChange} style={{ color: lineupColor }} className="w-full p-2.5 border border-gray-300 rounded-lg text-sm font-bold focus:ring-2 focus:ring-blue-500 outline-none">
+                                            <option value="" disabled>침대 라인업 선택</option>
                                             <option value="직접 입력" style={{ color: getLineupColor('직접 입력') }}>직접 입력</option>
                                             {Object.keys(priceData).filter(type => !type.startsWith('노르딕 C')).sort((a, b) => {
                                                 const groups = ['노르딕 J', '컨티넨탈 J', '어져스터블 J'];
@@ -1671,7 +1685,7 @@
                                                 return groupA - groupB || b.localeCompare(a, 'ko', { numeric: true });
                                             }).map(type => <option key={type} value={type} style={{ color: getLineupColor(type), backgroundColor: '#ffffff' }}>{type}</option>)}
                                         </select>
-                                        <select aria-label="침대 사이즈" value={selectedSize} onChange={handleSizeChange} disabled={selectedType === '직접 입력'} className="w-full p-2.5 border border-gray-300 rounded-lg text-sm font-bold focus:ring-2 focus:ring-blue-500 outline-none disabled:bg-gray-100 disabled:text-gray-400">
+                                        <select aria-label="침대 사이즈" value={selectedSize} onChange={handleSizeChange} disabled={!selectedType || selectedType === '직접 입력'} className="w-full p-2.5 border border-gray-300 rounded-lg text-sm font-bold focus:ring-2 focus:ring-blue-500 outline-none disabled:bg-gray-100 disabled:text-gray-400">
                                             <option value="">사이즈 선택</option>
                                             {selectedType !== '직접 입력' && displaySizes.map(s => <option key={s} value={s}>{getBedSizeLabel(s)}</option>)}
                                         </select>

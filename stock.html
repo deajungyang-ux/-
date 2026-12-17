@@ -2,7 +2,7 @@
 <html lang="ko">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>옌센 | 다산물류 재고 조회</title>
+<title>옌센 | 재고 조회</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f5f6f6;color:#202d33;font:14px/1.5 "Malgun Gothic",sans-serif;word-break:keep-all}header{background:#183634;color:white}nav,main{max-width:1260px;margin:auto;padding:0 30px}nav,.flex,.tags,.filters,.stats{display:flex;align-items:center;gap:12px}nav{height:68px}nav strong{font:26px Georgia,serif}nav span{border-left:1px solid #ffffff55;padding-left:14px;color:#c8dcd7;font-size:13px}a{color:inherit;text-decoration:none}nav a{margin-left:auto;font-size:13px}a:hover{text-decoration:underline}main{padding-bottom:56px}.intro{margin:32px 0 22px;justify-content:space-between}h1{font-size:28px;margin:0 0 4px}small,.muted{font-size:13px;color:#637276}button,input,select{color:inherit;font:inherit;border:1px solid #d7dfdf;border-radius:6px;background:white;padding:10px 13px;min-width:0}button,select{cursor:pointer}button:hover,select:hover{border-color:#267367}button[aria-pressed=true]{background:#20584f;color:white;border-color:#20584f}button:focus-visible,select:focus,input:focus,a:focus-visible{outline:2px solid #399e95;outline-offset:2px}.filters{display:grid;grid-template-columns:minmax(220px,2fr) repeat(3,minmax(120px,1fr)) auto;gap:10px}input,select{height:46px}input{width:100%}#reset{border:none;background:none;color:#42635f}.tags{margin:20px 0 0;flex-wrap:wrap;gap:7px}.tags button{padding:7px 14px;border-radius:22px;font-size:13px}.tags b{margin-left:7px;font-variant-numeric:tabular-nums}.stats{margin:26px 0 10px;justify-content:space-between}.stats strong{font-size:17px}#sort{font-size:13px;background:transparent;border:0;height:auto;padding:5px}.grid{background:white;border:1px solid #dfe5e5;border-radius:8px;overflow:clip}.row{display:grid;grid-template-columns:minmax(260px,2fr) 1fr .6fr .6fr .75fr repeat(3,.65fr);align-items:center;text-align:center;border-top:1px solid #e6ebeb;font-variant-numeric:tabular-nums}.row>*{padding:14px 6px}.row>:first-child{text-align:left;padding-left:20px}.head{font-size:13px;font-weight:600;color:#506269;background:#e9eeee;border:none;position:sticky;top:0;z-index:1}.row>:nth-child(5){background:#eef8f4;color:#126449;align-self:stretch;display:grid;place-items:center;font-size:17px;font-weight:bold}.head>:nth-child(5){font-size:13px;background:#d7ede5}.head small{font-size:11px;display:block}.item:hover{background:#f8fbfa}.item a{font-weight:bold;font-size:15px;overflow-wrap:anywhere}.item small{display:block;margin-top:3px;font-size:12px}.warn{color:#a44825;font-weight:bold}.future{color:#315fa2;font-weight:bold}.zero{color:#899496}.qty label{display:none}.qty small{font-weight:400;color:#637276}.empty{text-align:center;padding:60px 10px}footer{margin-top:16px;font-size:12px;line-height:1.9;color:#59696e}.pages{margin:18px 0;justify-content:center}.pages button{padding:6px 14px}.pages button:disabled{opacity:.4;cursor:default}#pageNo{min-width:75px;text-align:center}.note{font-size:12px;color:#68777a;margin:0 0 9px}.note b{color:#315fa2}
 @media(max-width:950px){nav,main{padding-left:16px;padding-right:16px}.filters{grid-template-columns:repeat(3,1fr) auto}.filters input{grid-column:1/-1}.row{grid-template-columns:minmax(210px,2fr) 1fr .6fr .6fr .75fr repeat(3,.65fr)}.row>*{padding:10px 3px}.row>:first-child{padding-left:10px}}
@@ -12,7 +12,15 @@
 .row{grid-template-columns:minmax(260px,2.5fr) .65fr 1.35fr .6fr .8fr repeat(3,.7fr)}
 .pairable{cursor:pointer}.pairable:hover,.pairable.open{background:#ecf5f2}.pairable.open{box-shadow:inset 3px 0 #257567}
 .pair{background:transparent;border:0;padding:0;color:#1b4f4b;text-align:left;font-weight:bold;font-size:15px}
-.pair span{display:inline-block;font-size:12px;color:#276959;margin-left:8px;font-weight:normal}
+.pair span{display:inline-block;margin:3px 0 2px 6px;padding:3px 8px;border:1px solid #247363;border-radius:5px;background:#f0faf6;color:#175e51;font-size:12px;font-weight:700;white-space:nowrap}
+.pair:hover span,.pair[aria-expanded=true] span{background:#205d52;color:white}
+.bed-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:6px}
+.bed-actions .quote-action{margin:0}
+.supply{display:inline-flex;align-items:center;gap:5px;padding:5px 8px;border-radius:5px;font-size:12px;font-weight:700;line-height:18px;white-space:nowrap}
+.supply:before{content:'';background:currentColor;width:6px;height:6px;border-radius:50%}
+.supply.ready{background:#e0f5e9;color:#126043}
+.supply.due{background:#e7efff;color:#214f9c}
+.supply.order{background:#fff0d9;color:#8a4506}
 .item .meta a{font-size:12px;font-weight:400;text-decoration:underline;text-underline-offset:2px}
 .matches{background:#f3f8f7;padding:14px 20px;border-top:1px solid #c8dbd6;font-size:13px}
 .matches strong{color:#1f564e}.matchline{display:grid;grid-template-columns:minmax(150px,2fr) 1fr 1fr;align-items:center;gap:10px;margin-top:9px;border-top:1px solid #dbe5e1;padding-top:9px}
@@ -39,7 +47,7 @@
 .quote-unlisted{color:#687573;font-size:12px}
 @media(max-width:760px){.matchline:has(.quote-action){grid-template-columns:1fr auto}.matchline:has(.quote-action) b{grid-row:1}.matchline .quote-action{grid-column:2;grid-row:2}}
 </style>
-<header><nav><strong>JENSEN</strong><span>다산물류</span></nav></header>
+<header><nav><strong>JENSEN</strong><span>다산물류 기준</span></nav></header>
 <main>
 <div class="intro flex"><div><h1>재고 조회</h1><div class="syncbar"><span id="basis">2026. 12. 10 기준</span><button id="refresh">재고 최신화</button><span role="status" id="sync">저장본</span></div></div>
 <div class="views" id="views"><button aria-pressed="true">전체 재고</button><button aria-pressed="false">리미티드</button></div></div>
@@ -222,6 +230,9 @@ $('board').disabled=limited&&sub===2;
 opts('cat','전체 품목',groups.flatMap(g=>g==='매트리스'?[[g,'매트리스 전체'],...families.slice(0,4).filter((s,i)=>!limited||pool.some(x=>x.family===i)).map(s=>[s,s])]:[[g,g]]));
 
 const lineup=new Map(pool.filter(x=>x.bed&&x.family<3).map(x=>[x.bed,x]));
+if(!limited&&!lineup.has('어져스터블 J5')){
+  lineup.set('어져스터블 J5',{bed:'어져스터블 J5',family:2,model:'J5'});
+}
 const beds=[...lineup.values()].sort(compareBed);
 opts('bed','매트리스 선택',[]);
 let last='';
@@ -262,6 +273,24 @@ results=set.filter(modes[status][1]);const sort=$('sort').selectedIndex;
 results.sort([defaultOrder,(a,b)=>(b.available?b.sale:0)-(a.available?a.sale:0),(a,b)=>b.incoming-a.incoming,(a,b)=>a.title.localeCompare(b.title,'ko')][sort]);
 page=0;render();
 }
+function supplyLabel(x){
+  const split=targetWidth(x)!==x.w;
+  const parts=split&&x.fabric?items.filter(y=>y.bed===x.bed&&y.dim===x.dim&&norm(y.fabric)===norm(x.fabric)&&!y.blocked):[x];
+  const required=split?2:1;
+  let own=x.available?x.sale:0;
+  let total=parts.reduce((sum,y)=>sum+(y.available?y.sale:0),0);
+  if(own>0&&total>=required)return '<span class="supply ready">판매 가능</span>';
+  // Keep the selected firmness in the pair and count only unreserved incoming pieces.
+  for(let i=0;!x.blocked&&i<x.future.length;i++){
+    own+=x.future[i][1]||0;
+    total+=parts.reduce((sum,y)=>sum+(y.future[i][1]||0),0);
+    if(own>0&&total>=required){
+      const month=periods[i].match(/\d+월/)?.[0]||periods[i];
+      return '<span class="supply due" title="'+esc(periods[i])+'">'+esc(month)+' 입고 예정</span>';
+    }
+  }
+  return '<span class="supply order">주문제작 필요</span>';
+}
 function visibleHeads(x){
 const selected=limited&&$('board').value;
 return matches(x).filter(y=>!selected||y.board===selected);
@@ -296,20 +325,20 @@ const label=esc([x.name,x.bed||x.board?sizeLabel(standardWidth(x)):x.dim].filter
 const badge=(limited?'<b class="limit">'+(x.reason||'세트 한정')+'</b>':'')+
   (x.pool?'<b class="split">'+x.pool.label+' 공유 · 합계 최대 '+x.pool.max+'조</b> ':'');
 const heading=x.bed?'<button class="pair" aria-expanded="false">'+label+'<span>헤드 '+visibleHeads(x).length+'건 ▾</span></button>':label;
-return '<div class="row item'+(x.bed?' pairable':'')+'" data-n="'+x.n+'"><div>'+heading+'<small class="meta">'+badge+(targetWidth(x)!==x.w&&x.bed?'<b class="split">'+x.dim+' 매트리스 2개 = 1조 · 재고는 개수로 표시</b> · ':'')+esc([x.c,x.s.match(/^[A-Z]+\d+(?=\.)/)?.[0],x.code].filter(Boolean).join(' '))+(x.flag?' · <b class="warn">'+x.flag+'</b>':'')+'</small>'+quoteButton(x)+'</div><div>'+esc(x.hard||'–')+'</div><div class="fabric">'+esc(x.fabric||'–')+'</div>'+qty('현재고',x.now)+qty('판매 가능',x.blocked?'<small class="warn">확인</small>':x.sale)+x.future.map(([a,b],i)=>qty(periods[i],b,b?'future':'zero',a==null?'':'<small>('+a+')</small>')).join('')+'</div>'
+const actions=x.bed?'<div class="bed-actions">'+quoteButton(x)+supplyLabel(x)+'</div>':'';
+return '<div class="row item'+(x.bed?' pairable':'')+'" data-n="'+x.n+'"><div>'+heading+'<small class="meta">'+badge+(targetWidth(x)!==x.w&&x.bed?'<b class="split">'+x.dim+' 매트리스 2개 = 1조 · 재고는 개수로 표시</b> · ':'')+esc([x.c,x.s.match(/^[A-Z]+\d+(?=\.)/)?.[0],x.code].filter(Boolean).join(' '))+(x.flag?' · <b class="warn">'+x.flag+'</b>':'')+'</small>'+actions+'</div><div>'+esc(x.hard||'–')+'</div><div class="fabric">'+esc(x.fabric||'–')+'</div>'+qty('현재고',x.now)+qty('판매 가능',x.blocked?'<small class="warn">확인</small>':x.sale)+x.future.map(([a,b],i)=>qty(periods[i],b,b?'future':'zero',a==null?'':'<small>('+a+')</small>')).join('')+'</div>'
 };
-const noRecord=$('bed').value&&!items.some(x=>x.bed===$('bed').value);
-const emptyBed='<div class="empty">'+esc($('bed').value)+' · 조회된 재고 없음</div>';
+const emptyResult='<div class="empty" role="status"><span aria-hidden="true" style="display:block;font-size:28px;margin-bottom:8px">🐻</span><strong>주문제작이 필요할 수 있어요.</strong><br>현재고를 한 번 더 확인해 주세요!</div>';
 const combined=!limited&&$('bed').value&&$('board').value;
 document.querySelector('.pages').hidden=!!combined;
 if(combined){
 $('results').innerHTML=['bed','board'].map(k=>{
 const group=results.filter(x=>x[k]),count=group.filter(x=>x.available).length;
-return '<div class="section '+k+'">'+(k==='bed'?'매트리스':'헤드보드')+' · '+esc($(k).value)+'<span>'+group.length+'개 품목 / 판매 가능 '+count+'개 품목</span></div>'+(group.map(row).join('')||(k==='bed'&&noRecord?emptyBed:'<div class="empty">현재 조건에 맞는 품목이 없습니다.</div>'));
+return '<div class="section '+k+'">'+(k==='bed'?'매트리스':'헤드보드')+' · '+esc($(k).value)+'<span>'+group.length+'개 품목 / 판매 가능 '+count+'개 품목</span></div>'+(group.map(row).join('')||emptyResult);
 }).join('');
 return;
 }
-$('results').innerHTML=results.slice(page*per,page*per+per).map(row).join('')||(noRecord?emptyBed:'<div class="empty">조건에 맞는 상품이 없습니다.<br>다른 품목이나 전체 상태를 선택해 보세요.</div>');
+$('results').innerHTML=results.slice(page*per,page*per+per).map(row).join('')||emptyResult;
 $('prev').disabled=!page;$('next').disabled=(page+1)*per>=results.length;$('pageNo').textContent=(results.length?page+1:0)+' / '+Math.ceil(results.length/per);
 }
 $('results').onclick=e=>{
