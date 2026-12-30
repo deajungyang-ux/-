@@ -1327,11 +1327,11 @@
                         base: 0.1,
                         extra: 0,
                     },
-                    HYUNDAI_18: {
-                        name: '압구정 현대 (15%+3%)',
+                    HYUNDAI_15: {
+                        name: '압구정 현대 (15%)',
                         levels: [50000000, 30000000, 20000000, 15000000, 10000000, 7000000, 5000000, 3000000, 2000000, 0],
                         base: 0.15,
-                        extra: 0.03,
+                        extra: 0,
                     },
                 };
                 return configs[mode] || configs.LOTTE_OCT_COMMON_10;
@@ -1673,8 +1673,8 @@
                                                 <button onClick={() => setStoreMode('HYUNDAI_10')} className={`py-2.5 px-3 border rounded-lg text-sm font-medium transition-colors ${storeMode === 'HYUNDAI_10' ? 'radio-btn-active' : 'radio-btn-inactive hover:bg-gray-100'}`}>
                                                     10% 사은
                                                 </button>
-                                                <button onClick={() => setStoreMode('HYUNDAI_18')} className={`py-2.5 px-3 border rounded-lg text-sm font-medium transition-colors ${storeMode === 'HYUNDAI_18' ? 'radio-btn-active' : 'radio-btn-inactive hover:bg-gray-100'}`}>
-                                                    15% + 3%
+                                                <button onClick={() => setStoreMode('HYUNDAI_15')} className={`py-2.5 px-3 border rounded-lg text-sm font-medium transition-colors ${storeMode === 'HYUNDAI_15' ? 'radio-btn-active' : 'radio-btn-inactive hover:bg-gray-100'}`}>
+                                                    15% 사은
                                                 </button>
                                             </div>
                                         </div>
